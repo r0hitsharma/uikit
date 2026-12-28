@@ -73,15 +73,17 @@ Biome option mapping:
 | `javascript.formatter.trailingCommas`                       | `trailingComma`                   |
 | `javascript.formatter.semicolons` (`"always"`/`"asNeeded"`) | `semi` (`true`/`false`)           |
 | `javascript.formatter.arrowParentheses` (`"asNeeded"`)      | `arrowParens` (`"avoid"`)         |
-| `javascript.formatter.bracketSameLine`                      | `bracketSameLine`                 |
+| `formatter.bracketSameLine`                                 | `bracketSameLine`                 |
 | `formatter.bracketSpacing`                                  | `bracketSpacing`                  |
 | `formatter.attributePosition` (`"multiline"`)               | `singleAttributePerLine` (`true`) |
+| `formatter.lineEnding` (`"lf"`/`"crlf"`/`"cr"`)             | `endOfLine`                       |
 
 Notes (Biome):
 
-- For `formatter.*` options in the table, a `javascript.formatter.*` value of the same name takes precedence when present. `bracketSameLine` is read only from `javascript.formatter.bracketSameLine`.
+- For `formatter.*` options in the table, a `javascript.formatter.*` value of the same name takes precedence when present.
 - Options not set in `biome.json` are written to `.oxfmtrc.json` with Biome's default values explicitly (e.g. `printWidth: 80`, `useTabs: true`), so the output preserves Biome's formatting behavior.
 - If no Biome config is found, creates a blank `.oxfmtrc.json` instead.
+- `lineEnding: "auto"` is not supported and is skipped with a warning.
 - `overrides` cannot be auto-migrated and must be converted manually (a warning is printed if detected).
 
 Notes (both sources):
@@ -94,7 +96,7 @@ After migration, review the generated `.oxfmtrc.json` for these key differences:
 
 ### printWidth
 
-Prettier and Biome default is 80, Oxfmt default is 100. The migration tool sets `printWidth: 80` if not specified in your source config. Decide whether to keep 80 or adopt 100.
+Prettier and Biome default is 80, Oxfmt default is 100. The migration tool sets `printWidth: 80` if not specified in your source config, unless Prettier would use `.editorconfig`'s `max_line_length` instead (then it is left unset, so Oxfmt also reads it from `.editorconfig`). Decide whether to keep 80 or adopt 100.
 
 ### Unsupported Options (Prettier only)
 
@@ -238,6 +240,16 @@ npx oxfmt@latest --check
 - JS/TS, JSON/JSONC/JSON5, CSS/SCSS/Less, GraphQL, YAML, Markdown, TOML: Formatted natively by Oxfmt
 - HTML, Vue, Svelte, Astro, etc.: Delegated to Prettier internally (when using `npx oxfmt`)
 
+## Step 5: Review Formatting Changes
+
+Run `npx oxfmt@latest` and review the diff.
+
+Oxfmt uses Prettier's output as its baseline, but deliberately fixes cases where Prettier's behavior is a bug or inconsistent across similar cases.
+Before treating a difference from Prettier as a migration mistake or an Oxfmt bug, check [Known Divergences](https://oxc.rs/docs/guide/usage/formatter/migrate-from-prettier.html#known-divergences):
+
+- Listed there: intentional. Keep Oxfmt's output, do not try to reproduce Prettier's output with options or ignore comments.
+- Not listed, and not explained by a config difference (e.g. `printWidth`): likely an Oxfmt bug. Tell the user, who can report it at https://github.com/oxc-project/oxc/issues.
+
 ## Tips
 
 - Config file: `.oxfmtrc.jsonc` and `oxfmt.config.ts` are also supported as auto-discovered config file names, in addition to `.oxfmtrc.json`. `--migrate` and `--init` only generate `.oxfmtrc.json`; keep it as-is unless the user explicitly asks for another format or the source config had logic to preserve (see Step 1).
@@ -253,3 +265,4 @@ npx oxfmt@latest --check
 - [CLI Reference](https://oxc.rs/docs/guide/usage/formatter/cli.html)
 - [Config File Reference](https://oxc.rs/docs/guide/usage/formatter/config-file-reference.html)
 - [Unsupported Features](https://oxc.rs/docs/guide/usage/formatter/unsupported-features.html)
+- [Known Divergences](https://oxc.rs/docs/guide/usage/formatter/migrate-from-prettier.html#known-divergences)
